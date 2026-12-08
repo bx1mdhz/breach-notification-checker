@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breach Notification Checker — Morocco</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🇲🇦 Breach Notification Checker <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Check a company domain against known
+  data breaches so the company can notify the people concerned and fix the problem.
+  Public / legal data only — no passwords, no personal data. Without
+  <code>HIBP_API_KEY</code> the tool uses the bundled <strong>demo dataset</strong>
+  (fake example domains); set the key to query the real Have I Been Pwned API.</p>
+
+  {% if message %}<p class="message">{{ message }}</p>{% endif %}
+
+  <form action="{{ url_for('do_check') }}" method="post" class="card">
+    <label>Company domain</label>
+    <input type="text" name="domain" placeholder="example-shop.ma" required>
+    <button type="submit">Check domain</button>
+    <p class="sub">Try a demo domain:
+      {% for d in demo_domains %}<a href="#" onclick="document.querySelector('input[name=domain]').value='{{ d }}';return false;">{{ d }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  </form>
+
+  {% if result %}
+  <div class="card">
+    <h2>{{ result.domain }} — {{ result.breach_count }} breach(es), {{ result.total_affected }} account(s) affected</h2>
+    <p><strong>Source:</strong> {% if result.source == 'hibp' %}Have I Been Pwned API (real data){% else %}Bundled demo dataset{% endif %}</p>
+    <p class="sub">{{ result.note }}</p>
+    {% if result.breaches %}
+    <table>
+      <tr><th>Breach</th><th>Date</th><th>Accounts</th><th>Data leaked</th><th>Example leaked addresses</th></tr>
+      {% for b in result.breaches %}
+      <tr>
+        <td>{{ b.title }}</td><td>{{ b.breach_date }}</td><td>{{ b.pwn_count }}</td>
+        <td>{{ b.data_classes | join(', ') }}</td>
+        <td>{% for e in b.leaked_emails %}{{ e }}<br>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p>No breach found for this domain in the checked source.</p>
+    {% endif %}
+    <h3>Action plan / Plan d'action</h3>
+    <h4>English</h4>
+    <ul>{% for s in result.action_plan_en %}<li>{{ s }}</li>{% endfor %}</ul>
+    <h4>Français</h4>
+    <ul>{% for s in result.action_plan_fr %}<li>{{ s }}</li>{% endfor %}</ul>
+    <p><a class="btn" href="{{ url_for('report', check_id=result.id, format='md') }}">Download Markdown report</a></p>
+  </div>
+  {% endif %}
+
+  {% if history %}
+  <div class="card">
+    <h2>History</h2>
+    <table>
+      <tr><th>#</th><th>Domain</th><th>Source</th><th>Breaches</th><th>Accounts</th><th>Date</th><th></th></tr>
+      {% for h in history %}
+      <tr>
+        <td>{{ h.id }}</td><td>{{ h.domain }}</td><td>{{ h.source }}</td>
+        <td>{{ h.breach_count }}</td><td>{{ h.total_affected }}</td><td>{{ h.created_at }}</td>
+        <td><a href="{{ url_for('report', check_id=h.id) }}">View</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>
